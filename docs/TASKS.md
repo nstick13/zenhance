@@ -1742,6 +1742,65 @@ Background and measurements: `docs/HEX-LAYOUT.md` § What it does not fix.
 
 Nothing here needs permission beyond the usual house rules.
 
+### ☐ Rebuild the hex layout as an org chart — *Greg, 2026-11-27; the laws are rewritten, the code is not*
+
+**In plain English:** Greg has replaced the way the hex map arranges a company.
+Until now it laid everything out in rings round the master centre, gave each
+branch a slice of the circle, and turned branches about to cross fewer lines.
+That kept making connection lines double back. In its place: **tidying
+something lays it out as a plain org chart**, with the most senior people
+nearest the centre and the chart pointing straight away from it. **Gaps grow
+with how far apart two things are in the company**, from one clear hexagon up
+to three at most. You choose what to tidy: one branch, or the whole business.
+The new rules are in [MAP-LAWS.md](MAP-LAWS.md), which was rewritten first so
+that the code has something to answer to. **Nothing in the code follows them
+yet.**
+
+**The main risk, written down before anyone starts:** a plain chart gets wide.
+One was built on 2026-10-17 and dropped within a day, because a 2,811-person
+division came out 1,933 hexagons across against 217 on the map. The new Law 3
+answers that by stacking each manager's teams in a column rather than a row.
+Measure the width on the 1,000-person company and Northwind before anything
+else, and bring Greg the numbers if it still runs away.
+
+**Order of work.** Build the chart *beside* the current layout on `lab`,
+compare the two on all four companies (Sparrow Jam, Digital Tailoring, the
+1,000-person company, Northwind), then delete the old layout once the chart
+wins. Selection is new as well: the hex map has no click state yet.
+
+*For whoever picks it up:*
+
+- **What the laws now ask for:** Law 0 (selection is the consent; tidying
+  releases pins inside it; whole business asks first), Law 3 (the chart: axis
+  snapped to the nearest of twelve lattice directions, rows by reporting line,
+  teams stacked, people as a crowd on the outward side, one chart per direct
+  report of the master centre, slide outward along the axis on a clash) and
+  Law 4 (gap set by the rung where two branches split, capped at three).
+- **Expected to become dead code once the chart wins:** `compass.ts`; the ring
+  floors, arcs and `sideways` in `radial.ts`; `defer.ts` (deference and
+  `TAPER_RUNGS`); `tidy.ts` (`neaten`, which breaks Law 5 today); the atlas
+  driver with `relayBranch` and `restBranch` in `territory.ts`; `GAP_SHARE`,
+  `spacingFor`, `leastGapFor`, `FIBONACCI`, `MAX_HALO`, `RUNGS_PER_HEX` and
+  `spacedBy` in `spacing.ts`; their tests; the curl-back and ring figures in
+  `scripts/hexZoning.ts` and `scripts/hexConfetti.ts`; and in `HexLab.tsx`
+  the fixed `DRIVER` / `SIDEWAYS` / `taper` constants, the two-press tidy
+  button, the five-second re-pickup and its hint, and the tidy readout. Check
+  each one is unused before deleting it. `people.ts` may still be needed for
+  the crowd round a team.
+- **Keep:** `coords.ts`, `route.ts`, `arrange.ts` (drops and clashes),
+  `bubbles.ts`, `ground.ts`, `scene.ts`, `spacerRule`'s *who may touch*, and
+  `app/lab/hex/hand.ts`. Nothing under `lib/map/layout` outside `hex/` is
+  touched: `/org` has its own laws.
+- **Entries in this file the rebuild replaces**, to close or rewrite when it
+  lands: *Branches face the wrong way*, *The layout engine still isn't quite
+  right*, *The two law sets do not say the same thing*, *The master centre sits
+  at the end of a spine*, *The drag path still thinks the map is an
+  archipelago*, *Nothing decides how big a cell should be* and *Decision: what
+  a bubble does to the spacing rule*.
+- **Still open, in MAP-LAWS.md § *What this file does not settle*:** tidying a
+  single node or team, real grade and location data, more than twelve direct
+  reports at the top, and how a forced exclave is drawn.
+
 ### ⏸ pnpm would make extra stages nearly free — attempted, stopped
 
 **The problem it solves:** `node_modules` is 572MB, and npm copies it into
