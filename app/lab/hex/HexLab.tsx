@@ -86,6 +86,7 @@ import {
   hexPenPin,
   hexTileRoom,
   hexRevealAt,
+  hexPlaceNameShows,
   hexRingReveal,
   hexStackBlend,
   levelAt,
@@ -4463,29 +4464,22 @@ export default function HexLab({
         : unitLabelVisible(drawn, scale);
       const inside = named || forced.has(unit.id);
       /**
-       * **And a place names itself while it is the place.** At overview the
-       * standing rule still applies — the company and the rungs just below it
-       * are the landmarks you navigate by — but so does the ladder: whichever
-       * rung is currently drawing as a gummy bear should say what it is, or it
-       * is a coloured shape with nothing to tell you.
+       * **Further out than that, a name is earned by size or asked for.**
        *
-       * **A person is never a place, and leaving that unsaid was a bug.**
-       * `allocation.tier` is set for *every* unit the engine places, and a
-       * person's tier is 0 — the same number a team gets, because the tier
-       * counts the rungs of places beneath you and a person has none. So from
-       * the day this line was written (2026-11-06) until 2026-11-07, every
-       * person on the map counted as a landmark at every zoom where teams
-       * were the place, which is everything from the Function rung inward.
-       * Their names bypassed `NAMES_AT_CELL_PX` entirely and drew at 18px a
-       * cell, where the band says nothing should be named until 26px. That is
-       * most of the crowding Greg reported — *"as the zoom reveals the humans
-       * at around 0.05x zoom … the map quickly becomes too crowded"* — and it
-       * is why his *"you'd have to zoom to, say, >0.15x before human labels
-       * appeared"* could not have worked as a change to the band alone.
+       * Greg, 2026-11-27: *"let's make labels only visible either on hover or
+       * at a sensible zoom."* This replaced two routes that named a node
+       * whatever its size on the glass — standing (`isLandmark`) and being
+       * the current place — which stacked names round the centre at overview.
+       * The first also named people, since a person can sit three rungs down.
+       *
+       * A place now names itself once its own tile is big enough, so the
+       * company speaks first, then the places under it, then teams. A person
+       * waits for `NAMES_AT_CELL_PX`. Pointing at a node still names it and
+       * its parent at any zoom, which is `forced` above.
        */
-      const leading = !peopleIds.has(unit.id)
-        && (place.get(allocation.tier?.get(unit.id) ?? -1) ?? 0) > 0.35;
-      const landmark = !inside && (isLandmark(unit.depth) || leading);
+      const landmark = !inside && (hexScene
+        ? hexPlaceNameShows(footRadius(unit.id) * scale, peopleIds.has(unit.id))
+        : isLandmark(unit.depth));
       if (!inside && !landmark) continue;
       const sx = unit.x * scale + camera.x;
       const sy = unit.y * scale + camera.y;
@@ -5470,6 +5464,14 @@ export default function HexLab({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onDoubleClick={onDoubleClick}
+        // A name that shows on hover has to leave with the hand, or it sits
+        // on the map after the mouse has gone to the bar. Mouse only: a
+        // finger "leaves" every time it lifts, and touch is parked.
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse") return;
+          setHover(null);
+          setHoverRing(null);
+        }}
         style={{ display: "block", cursor: drag ? "grabbing" : "grab", touchAction: "none" }}
       />
 

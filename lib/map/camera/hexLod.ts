@@ -124,6 +124,24 @@ export const TILES_AT_CELL_PX: readonly [number, number] = [5, 16];
  */
 export const NAMES_AT_CELL_PX: readonly [number, number] = [42, 68];
 
+/**
+ * **When a place may name itself ahead of that**, in screen pixels across its
+ * own tile — the same measure `hexRingReveal` reads.
+ *
+ * Greg, 2026-11-27: *"let's make labels only visible either on hover or at a
+ * sensible zoom."* Sensible is a question about the node: the lattice already
+ * draws the company larger than the places under it, and those larger than a
+ * team, so one size threshold brings names in from the top down. 40px is a
+ * little under a person's tile at the moment people are named.
+ *
+ * People never take this route. Theirs is `NAMES_AT_CELL_PX` alone.
+ */
+export const PLACE_NAMES_AT_HOST_PX = 40;
+
+export function hexPlaceNameShows(hostPx: number, isPerson: boolean): boolean {
+  return !isPerson && hostPx >= PLACE_NAMES_AT_HOST_PX;
+}
+
 /** **When a person's work could be read inside their own tile.** Nothing draws
  *  this yet; see the note on `work` in `HEX_LADDER`. */
 export const WORK_AT_CELL_PX: readonly [number, number] = [380, 560];

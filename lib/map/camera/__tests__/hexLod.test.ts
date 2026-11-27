@@ -12,6 +12,7 @@ import {
   HEX_LADDER,
   NAMES_AT_CELL_PX,
   NODE_ROOM_FLOOR,
+  PLACE_NAMES_AT_HOST_PX,
   PEOPLE_AT_CELL_PX,
   RINGS_AT_HOST_PX,
   ROOM_OPENS_AT_CELL_PX,
@@ -25,6 +26,7 @@ import {
   cellPxOf,
   hexNodeRoom,
   hexPenPin,
+  hexPlaceNameShows,
   hexRevealAt,
   hexRingReveal,
   hexStackBlend,
@@ -652,5 +654,32 @@ describe("the white tile's own ramp", () => {
       const host = PERSON_TILE * ACTIVE_SHRINK_FLOOR * hexTileRoom(cellPx);
       expect(host * PERSON_RING_ROOM).toBeLessThan(Math.sqrt(3) / 2);
     }
+  });
+});
+
+describe("when a place names itself", () => {
+  it("waits until its tile is big enough on the glass", () => {
+    expect(hexPlaceNameShows(PLACE_NAMES_AT_HOST_PX - 1, false)).toBe(false);
+    expect(hexPlaceNameShows(PLACE_NAMES_AT_HOST_PX, false)).toBe(true);
+  });
+
+  it("never lets a person in early, however large their tile", () => {
+    expect(hexPlaceNameShows(10_000, true)).toBe(false);
+  });
+
+  it("brings names in from the top down: company, place, then team", () => {
+    // Footprints in cell radii: master centre 3, a place above a team 1.5,
+    // a team 1 — `structuralNodeSpan` in `HexLab.tsx`.
+    const firstNamedAt = (span: number) => PLACE_NAMES_AT_HOST_PX / span;
+    expect(firstNamedAt(3)).toBeLessThan(firstNamedAt(1.5));
+    expect(firstNamedAt(1.5)).toBeLessThan(firstNamedAt(1));
+    // A team has its name by the Team rung, less the gap an active tile keeps.
+    const team = HEX_LADDER.find((r) => r.name === "team")!;
+    expect(hexPlaceNameShows(team.cellPx * 0.85, false)).toBe(true);
+  });
+
+  it("names no place at the Whole rung", () => {
+    const whole = HEX_LADDER.find((r) => r.name === "whole")!;
+    expect(hexPlaceNameShows(whole.cellPx * 3, false)).toBe(false);
   });
 });

@@ -572,6 +572,25 @@ places and the two loops fought over every frame — it landed wherever the
 loser's last write happened to be, which looks exactly like a clamp and is not
 one. An updater must be pure; the camera is read from a ref now.
 
+## Names are earned by size, or asked for (2026-11-27)
+
+Greg: *"let's make labels only visible either on hover or at a sensible
+zoom."* At overview the company, the places under it and two people had names
+stacked round the centre. The people were there because standing
+(`isLandmark`, depth three or less) named a node whatever it was.
+
+On the hex map a name now appears in three cases only:
+
+- **Pointed at** — the node and its parent, at any zoom.
+- **A place whose own tile is at least 40px** (`hexPlaceNameShows`). The
+  company comes first, then the places under it, then teams.
+- **Everything, from 55px a cell** (`NAMES_AT_CELL_PX`, unchanged), which is
+  where people are named.
+
+Pulled right out to **Whole**, nothing is named until you point at it. This is
+a deliberate departure from `/org`, which keeps its landmark names. Touch has
+no hover and is parked.
+
 ## What is not built
 
 - **The work rung.** It is defined, named and reachable, and shows a person's
