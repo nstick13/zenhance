@@ -1742,7 +1742,19 @@ Background and measurements: `docs/HEX-LAYOUT.md` § What it does not fix.
 
 Nothing here needs permission beyond the usual house rules.
 
-### ☐ Rebuild the hex layout as an org chart — *Greg, 2026-11-27; the laws are rewritten, the code is not*
+### ▶ Rebuild the hex layout as an org chart — *Greg, 2026-11-27; Claude, 2026-11-28: built and in the lab, old engine not yet deleted*
+
+**Where it stands (2026-11-28).** The lab now lays every company out as an org
+chart (`lib/map/layout/hex/chart.ts`). Tap a node to select it, then *tidy
+branch*; with nothing selected, *tidy everything* asks first. The five-second
+re-pickup is gone. `chart.test.ts` checks Laws 1, 3 and 4 on Sparrow, Digital
+Tailoring, the 1,000-person company and Northwind, and all hold.
+`npx tsx scripts/hexChart.ts` prints the comparison with the old rings. Three
+choices made while building are written into MAP-LAWS.md for Greg to confirm:
+long rows wrap onto a second shelf, a big place's own people stand beside it,
+and a place's people count as the place for gaps. **Left to do:** Greg's look
+and verdict; then delete the old engine (list below). Not checked: touch, a
+five-year-old iPad, Blank.
 
 **In plain English:** Greg has replaced the way the hex map arranges a company.
 Until now it laid everything out in rings round the master centre, gave each

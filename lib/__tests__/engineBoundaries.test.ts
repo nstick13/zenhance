@@ -70,6 +70,7 @@ const ENGINE_OF: Record<string, Engine> = {
   "lib/map/layout/hex/spacing.ts": "layout",
   "lib/map/layout/hex/compass.ts": "layout",
   "lib/map/layout/hex/radial.ts": "layout",
+  "lib/map/layout/hex/chart.ts": "layout",
   "lib/map/layout/hex/bubbles.ts": "layout",
   // The hand and the master centre: how much a branch somebody moved still
   // answers to the company's own centre, and how it lays itself out when it

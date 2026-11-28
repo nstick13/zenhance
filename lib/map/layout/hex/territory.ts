@@ -78,6 +78,7 @@ import {
 } from "@/lib/map/layout/hex/spacing";
 import { headings } from "@/lib/map/layout/hex/compass";
 import { layoutRadial } from "@/lib/map/layout/hex/radial";
+import { layoutChart } from "@/lib/map/layout/hex/chart";
 
 /**
  * **What the rest of the map consumes.**
@@ -1076,7 +1077,7 @@ export function restBranch(
  * the archipelago. If radial wins, the search goes, as the archipelago did on
  * 2026-10-15: one view mechanic, not three.
  */
-export type HexDriver = "atlas" | "radial";
+export type HexDriver = "atlas" | "radial" | "chart";
 
 export function allocateByTerritory(
   tree: OrbitalTree,
@@ -1106,9 +1107,12 @@ export function allocateByTerritory(
    * are counted the same way for both, which is the only honest way to compare
    * them.
    */
-  const laid = (options.driver ?? "atlas") === "radial"
-    ? layoutRadial(tree, options)
-    : layoutTerritories(tree, options);
+  const driver = options.driver ?? "atlas";
+  const laid = driver === "chart"
+    ? layoutChart(tree, options)
+    : driver === "radial"
+      ? layoutRadial(tree, options)
+      : layoutTerritories(tree, options);
 
   let connected = 0;
   let worstReach = 0;

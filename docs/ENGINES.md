@@ -49,8 +49,9 @@ new file there until it is assigned one. `lib/orbital/` is gone.
 lib/map/
   layout/   geometry · layout · branches · complexity · forest
             position · envelope · size · model · snap        3,414 lines · 155 tests
-    hex/    coords · territory (the atlas) · radial (ragged
-            rings) · spacing · compass · bubbles · arrange
+    hex/    coords · territory (the atlas) · chart (the org
+            chart, since 2026-11-28) · radial (ragged rings,
+            retiring) · spacing · compass · bubbles · arrange
             defer (the hand) · tidy · route · people
             ground (whose grey is this?) · scene                                            ~5,700 lines · 251 tests
   camera/   viewport · focusStack · focus · lod · detail        741 lines ·  90 tests

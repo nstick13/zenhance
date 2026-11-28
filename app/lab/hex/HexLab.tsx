@@ -32,6 +32,7 @@ import { layoutHex, nodeScale, type HexDensity, type HexScene } from "@/lib/map/
 import { neaten } from "@/lib/map/layout/hex/tidy";
 import { TAPER_RUNGS, branchShape, deferBranch, type BranchShape } from "@/lib/map/layout/hex/defer";
 import { routeAll } from "@/lib/map/layout/hex/route";
+import { chartBranch } from "@/lib/map/layout/hex/chart";
 import { layoutCompany } from "@/lib/map/layout/complexity";
 import type { OrbitalScene } from "@/lib/map/layout/layout";
 import {
@@ -1132,7 +1133,14 @@ const LAYOUT: "hex" | "orbits" = "hex";
  * other driver `allocateByTerritory` can run, and that API default is
  * unchanged.
  */
-const DRIVER: HexDriver = "radial";
+const DRIVER: HexDriver = "chart";
+/*
+ * **Chart, since 2026-11-28.** Greg rewrote the laws on 2026-11-27 — *"revoke
+ * the existing rules about orbits, rotations, and how far things should be
+ * from master centre"* — and the chart driver (`lib/map/layout/hex/chart.ts`)
+ * is those laws. Radial is still in the engine, one word away, until the chart
+ * has been compared against it on every company; see `docs/TASKS.md`.
+ */
 
 /**
  * **Strictly out** — a rung may not step sideways round the centre. Greg,
@@ -1286,6 +1294,14 @@ export default function HexLab({
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const loaded = loadedFor !== null;
   const [pending, setPending] = useState<Pending | null>(null);
+  /**
+   * **What a tidy is aimed at** — Law 0 since 2026-11-27: *"selection is the
+   * consent"*. A tap on a node selects it and a tap on open paper clears it.
+   * With something selected, tidy lays that branch out as a chart; with
+   * nothing, it offers the whole business, and asks first.
+   */
+  const [selected, setSelected] = useState<string | null>(null);
+  const [askTidyAll, setAskTidyAll] = useState(false);
   /** The short menu a double-click opened. One at a time, like a dialog. */
   const [menu, setMenu] = useState<Menu | null>(null);
   /** The node being renamed, and what has been typed so far. */
@@ -4128,6 +4144,16 @@ export default function HexLab({
     // 3a. The offer. A gesture nobody can see is a gesture nobody will find,
     //     so while the window is open the branch that just landed wears a
     //     dashed ring round its governing node: pick me up again.
+    // 3b. What a tidy would be aimed at: a solid ring round the selected node.
+    if (hexScene && selected && !drag) {
+      const at = hexScene.hex.cells.get(selected);
+      if (at) {
+        hexPath(at);
+        ctx.lineWidth = penPx(2.5);
+        ctx.strokeStyle = "rgba(13,148,136,0.9)";
+        ctx.stroke();
+      }
+    }
     if (hexScene && justMoved && !drag && !pending) {
       hexPath(justMoved.at);
       ctx.lineWidth = penPx(2);
@@ -4549,7 +4575,7 @@ export default function HexLab({
     // `pulse` is the dwell clock: it carries no value, it is what makes this
     // effect run again while the hand is resting on somebody and nothing else
     // is moving. See the neck, above.
-  }, [camera, scene, hexScene, chains, size, hover, regions, regionOrder, maxDepth, drag, pending, tree, justMoved, teamOutlines, teamTints, areaPaths, bubbles, bubbleTints, footprints, teamCover, allocation.tier, peopleIds, leadIds, hueById, signal, sizes, hoverRing, pulse, still, born, unfinished, blankPaper, menu, wave, personStack]);
+  }, [camera, scene, hexScene, chains, size, hover, regions, regionOrder, maxDepth, drag, pending, tree, justMoved, teamOutlines, teamTints, areaPaths, bubbles, bubbleTints, footprints, teamCover, allocation.tier, peopleIds, leadIds, hueById, signal, sizes, hoverRing, pulse, still, born, unfinished, blankPaper, menu, wave, personStack, selected]);
 
   // --- input ---------------------------------------------------------------
 
@@ -4967,6 +4993,11 @@ export default function HexLab({
         return;
       }
     }
+    if (tapped && !drag) {
+      setSelected(tapped.hit ?? null);
+      setDrag(null);
+      return;
+    }
     if (!drag || !hexScene) { setDrag(null); return; }
 
     // Read off `hold`, not off the rendered drag: on a heavy map the state is
@@ -5026,7 +5057,9 @@ export default function HexLab({
     }
     // This branch is now the one that just moved, so its governing node can be
     // picked straight back up to tree it.
-    setJustMoved({ unitId: drag.unitId, at: drag.anchor, when: Date.now() });
+    // Retired with the chart (MAP-LAWS Law 0, 2026-11-27): selection aims a
+    // tidy now, not picking the same tile up again within five seconds.
+    if (driver !== "chart") setJustMoved({ unitId: drag.unitId, at: drag.anchor, when: Date.now() });
     setDrag(null);
   };
 
@@ -5101,6 +5134,56 @@ export default function HexLab({
    * calculated one.
    */
   const [tidyReport, setTidyReport] = useState<ReturnType<typeof neaten> | null>(null);
+
+  /**
+   * **Tidy one branch** (MAP-LAWS Law 0 and Law 3, 2026-11-27). The selected
+   * node keeps its cell; everything under it is laid out as a chart pointing
+   * away from the master centre. Pins inside it are released — asking for the
+   * tidy is the consent — and nothing outside it moves. One undo step.
+   */
+  const [tidyRefused, setTidyRefused] = useState<string | null>(null);
+  const tidyBranch = useCallback((unitId: string) => {
+    const at = allocation.cells.get(unitId);
+    if (!at) return;
+    const laid = chartBranch({
+      tree, anchorId: unitId, at, cells: allocation.cells,
+      centre: allocation.cells.get(tree.rootId) ?? ORIGIN,
+      people: peopleIds, leads: leadIds, leadOrder,
+    });
+    if (!laid) { setTidyRefused(unitId); return; }
+    setTidyRefused(null);
+    remember();
+    setMoves((m) => {
+      const next = new Map(m);
+      for (const [id, cell] of laid) next.set(id, cell);
+      return next;
+    });
+    setPinned((p) => {
+      const next = new Set(p);
+      for (const id of laid.keys()) next.delete(id);
+      return next;
+    });
+  }, [allocation, tree, peopleIds, leadIds, leadOrder, remember]);
+
+  /**
+   * **Tidy the whole business** — the same layout the map loads with, of the
+   * company as it now stands (reparents included). It throws away every hand
+   * placement, so it is only ever reached through a question. One undo step.
+   */
+  const tidyAll = useCallback(() => {
+    remember();
+    const fresh = allocateByTerritory(tree, { leads: leadIds, leadOrder, people: peopleIds, driver });
+    const next = new Map<string, Cell>();
+    for (const [id, cell] of fresh.cells) {
+      const was = baseAllocation.cells.get(id);
+      if (!was || was.q !== cell.q || was.r !== cell.r) next.set(id, cell);
+    }
+    setMoves(next);
+    setPinned(new Set());
+    setTidyReport(null);
+    setAskTidyAll(false);
+  }, [tree, leadIds, leadOrder, peopleIds, driver, baseAllocation, remember]);
+
   const tidy = useCallback(() => {
     // Both presses are a step back from, including the one that throws the
     // arrangement away — which until undo existed was itself the only way back.
@@ -5727,6 +5810,28 @@ export default function HexLab({
         );
       })()}
 
+      {askTidyAll && (
+        <Dialog>
+          <b>Tidy the whole business?</b>
+          <p style={pStyle}>
+            Everything goes back to a plain org chart, and every tile you placed by hand is laid out
+            again with it. Undo brings your arrangement back. To tidy one branch instead, tap its
+            node first.
+          </p>
+          <Row>
+            <Btn primary onClick={tidyAll}>Tidy everything</Btn>
+            <Btn onClick={() => setAskTidyAll(false)}>Keep my arrangement</Btn>
+          </Row>
+        </Dialog>
+      )}
+      {tidyRefused && (
+        <Dialog>
+          <b>There is no room to tidy {nameOf(tidyRefused)} here</b>
+          <p style={pStyle}>Its chart would not fit anywhere along its direction. Move it somewhere roomier and try again.</p>
+          <Row><Btn primary onClick={() => setTidyRefused(null)}>OK</Btn></Row>
+        </Dialog>
+      )}
+
       {pending && (
         <Dialog>
           {pending.kind === "remove" && (
@@ -6235,7 +6340,19 @@ export default function HexLab({
           * including on a company nobody has made anything on, because a drag
           * is a step too. */}
         <Btn small onClick={undo} disabled={!canUndo}>undo</Btn>
-        {loaded && (moves.size > 0 || reparents.size > 0) && (
+        {driver === "chart" ? (
+          <>
+            {/** Aimed at what is selected (Law 0): a branch, or — with nothing
+              *  selected, or the company itself — the whole business, which
+              *  asks first because it throws hand placements away. */}
+            {loaded && selected && selected !== tree.rootId && tree.units.has(selected) && (
+              <Btn small onClick={() => tidyBranch(selected)}>tidy branch</Btn>
+            )}
+            {loaded && (moves.size > 0 || reparents.size > 0) && (!selected || selected === tree.rootId) && (
+              <Btn small onClick={() => setAskTidyAll(true)}>tidy everything</Btn>
+            )}
+          </>
+        ) : loaded && (moves.size > 0 || reparents.size > 0) && (
           <Btn small onClick={tidy}>
             {tidyStage === 0 ? "tidy up" : "tidy again — compress"}
           </Btn>

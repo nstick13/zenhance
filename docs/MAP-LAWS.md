@@ -9,11 +9,12 @@ It exists so that an agent arguing about placement argues with a document in the
 repo, not with somebody's memory of a conversation. **If the code and this file
 disagree, the code is wrong.**
 
-> **The code does not follow this file yet.** On 2026-11-27 the engine still
-> lays the map out in rings round the master centre, and tidy still turns
-> branches about. Rebuilding it to these laws is the open task in
-> [TASKS.md](TASKS.md) § *Rebuild the hex layout as an org chart*. Until then,
-> every place the two disagree is a known gap, not a licence.
+> **The lab follows this file since 2026-11-28**, through the chart driver
+> (`lib/map/layout/hex/chart.ts`), and its tests check Laws 1, 3 and 4 on every
+> company the lab shows plus Northwind. Tapping a node selects it, and *tidy*
+> is aimed at the selection. The old radial engine is still in the code, unused
+> by the lab, until it is deleted — see [TASKS.md](TASKS.md) § *Rebuild the hex
+> layout as an org chart* for what is left.
 >
 > The version these laws replaced is `git show dde34d4:docs/MAP-LAWS.md`.
 
@@ -122,8 +123,10 @@ towards the centre depending on how far out you dropped it. Selection replaces
 the first. Law 3 replaces the second: a tidied branch is always a chart pointing
 away from the centre, however far out it is.
 
-**Selecting does not exist on the hex map yet.** There is no click state (Greg
-parked it on 2026-11-08). Building one is part of the rebuild.
+**Selecting is a tap** (2026-11-28). A tap on a node selects it and draws a
+ring round it; a tap on open paper clears it. With a node selected the bar
+offers *tidy branch*; with nothing selected it offers *tidy everything*, which
+asks first.
 
 ---
 
@@ -190,10 +193,20 @@ back-tracking. It is in the version linked at the top of this file.
   people are **stacked outward in a column** under their parent, not set side by
   side. A plain chart's width grows with every team it has. Stacked, it grows
   only with the number of managers who have teams under them.
+- **Wrapping: stacking was not enough on its own** (added 2026-11-28 while
+  building it; Greg to confirm). Measured with teams stacked and nothing else,
+  the 1,000-person company came out 350 hexagons across and 38 deep, and
+  Northwind 817 × 44. So a row of places that would be much wider than it is
+  deep wraps onto a second shelf further out, the way a printed org chart wraps
+  a long row. With it: 130 × 111 and 229 × 202, against 111 × 101 and 197 × 179
+  under the rings. The ratio is `SHELF_ASPECT` in `chart.ts`.
 - **People.** A team's people stand as one compact crowd on the team's outward
   side, touching each other and the team node. The lead stands nearest the team
   node. If a merge leaves two leads, the second stands behind the first, on the
   same line (Greg, 2026-10-19).
+- **The people of anything bigger than a team stand beside it**, level with it,
+  rather than in front (added 2026-11-28; Greg to confirm). In front, a
+  division's lead would sit on the line down to its children.
 - **The whole business.** The master centre has no "away". So each of its
   direct reports gets its own chart, pointing outward in its own direction,
   with the directions shared evenly round the centre.
@@ -242,6 +255,12 @@ tells you that.
 never touch*), the widening ring (*one more hexagon every two rungs above team
 level, uncapped*) and the extra hexagon for groups of teams (2026-10-18). All
 three are what the table says, except that the table stops at three.
+
+**A place's own people count as the place** (added 2026-11-28; Greg to
+confirm). A division's lead and the teams under that division are *a node and
+what is below it* — one clear hexagon — not two branches parting at the
+division. Read the other way, the division's own children would have to keep
+two or three hexagons from their own lead.
 
 **Who may touch is unchanged** (Greg, 2026-10-16). Two structural nodes never
 touch. Two people touch only if they share a team. A person touches a
@@ -335,8 +354,8 @@ was 86%. Both were correct; they were about different maps.
 | 0 — the hand | placements honoured, *n* of *n*, outside the selection a tidy was aimed at | to build |
 | 1 — one cell, one unit | two-on-a-cell count; unplaced count | on the panel |
 | 2 — a body stays whole | branches in one piece; people next to a stranger | on the panel |
-| 3 — an org chart | in tidied ground, the share of units further along the axis than their parent (must be all of them) | to build |
-| 4 — one measure | pairs closer than the table allows (must be none) | to build: the old breach count measures the old rule |
+| 3 — an org chart | in tidied ground, the share of places further along the axis than their parent (must be all of them) | tested: `chart.test.ts` |
+| 4 — one measure | pairs closer than the table allows (must be none) | tested: `chart.test.ts`; `scripts/hexChart.ts` prints it |
 | 5 — lines follow | tidy gives the same cells with the router switched off | to build |
 
 ### Standing requirements

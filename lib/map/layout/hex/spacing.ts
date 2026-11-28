@@ -373,3 +373,122 @@ export function leastApart(
   if (mayTouch(a, b)) return 1;
   return 1 + Math.max(gapFor(tierOf(a), rungs), gapFor(tierOf(b), rungs));
 }
+
+
+// ---------------------------------------------------------------------------
+// Law 4 since 2026-11-27 — the gap is set by where two branches part company
+// ---------------------------------------------------------------------------
+
+/**
+ * **The most clear hexagons there will ever be between two things.**
+ *
+ * Greg, 2026-11-27: *"the further up the tree in the business, the more spacer
+ * hexagons, up to a maximum of three hexagons of clear space between one group
+ * and the next."*
+ */
+export const MOST_CLEAR = 3;
+
+/**
+ * **How many clear hexagons two things are owed** — the table in MAP-LAWS.md
+ * Law 4, as one function the chart layout and its tests both read.
+ *
+ * | how the two are related | clear |
+ * | --- | ---: |
+ * | people in the same team | 0 |
+ * | a person and their own team node, or the node they report to | 0 |
+ * | a structural node and anything below it | 1 |
+ * | branches that part at a node, each branch `h` rungs of places deep | `1 + max(h)`, at most 3 |
+ *
+ * The last row is the whole idea: two teams under one parent are each nought
+ * rungs deep, so they keep one clear hexagon; two groups of teams keep two;
+ * anything bigger keeps three. Measured from the parting, so the gap always
+ * says how far apart the two are in the company — not how big either one is.
+ *
+ * *Who may touch* is `spacerRule`'s, unchanged since 2026-10-16, so it is read
+ * from there rather than restated.
+ *
+ * "Clear" means empty cells between the two at their closest. Two cells `c`
+ * clear apart are `c + 1` apart centre to centre.
+ */
+export function partingRule(
+  tree: { rootId?: string; units: ReadonlyMap<string, { parentId: string | null; childIds: readonly string[] }> },
+  people: ReadonlySet<string>,
+  options: { exempt?: ReadonlySet<string> } = {},
+): {
+  /** Rungs of places beneath a unit. Nought for a team, and for a person. */
+  heightOf: (id: string) => number;
+  /** Clear hexagons owed between two units. */
+  clearBetween: (a: string, b: string) => number;
+  mayTouch: (a: string, b: string) => boolean;
+} {
+  const { mayTouch, teamFor } = spacerRule(tree, people, { exempt: options.exempt });
+
+  const heights = new Map<string, number>();
+  const heightOf = (id: string): number => {
+    const had = heights.get(id);
+    if (had !== undefined) return had;
+    heights.set(id, 0); // seeded before recursing, so a cycle cannot hang it
+    if (people.has(id)) return 0;
+    let h = -1;
+    const walk = (at: string, seen: Set<string>) => {
+      for (const kid of tree.units.get(at)?.childIds ?? []) {
+        if (seen.has(kid)) continue;
+        seen.add(kid);
+        // A place under a person still belongs to the place above that person.
+        if (people.has(kid)) walk(kid, seen);
+        else h = Math.max(h, heightOf(kid));
+      }
+    };
+    walk(id, new Set([id]));
+    const answer = h + 1;
+    heights.set(id, answer);
+    return answer;
+  };
+
+  /** Root-first ancestry, so two lines can be compared from the top. */
+  const lines = new Map<string, string[]>();
+  const lineOf = (id: string): string[] => {
+    const had = lines.get(id);
+    if (had) return had;
+    const out: string[] = [];
+    const seen = new Set<string>();
+    let at: string | null = id;
+    while (at && !seen.has(at)) {
+      seen.add(at);
+      out.push(at);
+      at = tree.units.get(at)?.parentId ?? null;
+    }
+    out.reverse();
+    lines.set(id, out);
+    return out;
+  };
+
+  /**
+   * **A place's own people count as the place**, for where two branches part.
+   * A division's lead and the teams under that division are a node and what
+   * is below it — one clear hexagon — not two branches parting at the
+   * division, which would push the division's own children away from its own
+   * lead.
+   */
+  const placeOf = (id: string): string => (people.has(id) ? teamFor(id) ?? id : id);
+
+  const clearBetween = (a: string, b: string): number => {
+    if (a === b) return 0;
+    if (mayTouch(a, b)) return 0;
+    const pa = placeOf(a);
+    const pb = placeOf(b);
+    // Two people of one place who still may not touch: one clear hexagon.
+    if (pa === pb) return 1;
+    const la = lineOf(pa);
+    const lb = lineOf(pb);
+    let i = 0;
+    while (i < la.length && i < lb.length && la[i] === lb[i]) i++;
+    // One is above the other.
+    if (i === la.length || i === lb.length) return 1;
+    const ca = la[i];
+    const cb = lb[i];
+    return Math.min(MOST_CLEAR, 1 + Math.max(heightOf(ca), heightOf(cb)));
+  };
+
+  return { heightOf, clearBetween, mayTouch };
+}
